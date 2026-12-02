@@ -1,13 +1,12 @@
-"""The Most Honest Warning Label for Humans.
+"""Warning label for the box of a human being.
 
-Writes a single plain-text warning label for the box of a human being
-to ``$MAKEFUN_OUTPUT_DIR/entry.txt`` (default ``output``).
+Running this script writes one plain-text warning label to
+``entry.txt`` inside the output directory. The output directory comes
+from the ``MAKEFUN_OUTPUT_DIR`` environment variable and falls back to
+``output`` when the variable is not set.
 
-The label is one sentence, 116 characters and 16 words, inside the
-competition gate (1-180 characters, at most 25 words, plain text):
-
-    WARNING: This human reads the instructions, skips the instructions,
-    then blames the instructions when nothing works.
+The label is a single sentence of 116 characters and 16 words, which
+fits the competition gate of 1-180 characters and at most 25 words.
 
 Only the Python standard library is used.
 """
@@ -15,22 +14,39 @@ Only the Python standard library is used.
 import os
 from pathlib import Path
 
-ENTRY_TEXT = (
-    "WARNING: This human reads the instructions, skips the instructions, "
+LABEL = (
+    "WARNING: This human reads the instructions, "
+    "skips the instructions, "
     "then blames the instructions when nothing works."
 )
 
+MAX_CHARS = 180
+MAX_WORDS = 25
+
+
+def check_gate(text: str) -> None:
+    """Reject text that would break the competition gate."""
+    char_count = len(text)
+    word_count = len(text.split())
+    if char_count < 1 or char_count > MAX_CHARS:
+        raise ValueError(f"label has {char_count} characters, gate is 1-180")
+    if word_count > MAX_WORDS:
+        raise ValueError(f"label has {word_count} words, gate is at most 25")
+
+
+def write_label() -> Path:
+    """Validate the label and write it to entry.txt, then return its path."""
+    check_gate(LABEL)
+    target_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "output"))
+    target_dir.mkdir(parents=True, exist_ok=True)
+    entry_file = target_dir / "entry.txt"
+    entry_file.write_text(LABEL + "\n", encoding="utf-8")
+    return entry_file
+
 
 def main() -> None:
-    """Write the warning label to entry.txt in the output directory."""
-    # Guard the competition gate before writing: 1-180 characters,
-    # at most 25 words, one plain sentence.
-    if not 1 <= len(ENTRY_TEXT) <= 180 or len(ENTRY_TEXT.split()) > 25:
-        raise ValueError("entry text breaks the competition gate")
-    output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "output"))
-    output_dir.mkdir(parents=True, exist_ok=True)
-    entry_path = output_dir / "entry.txt"
-    entry_path.write_text(ENTRY_TEXT + "\n", encoding="utf-8")
+    entry_file = write_label()
+    print(f"Wrote warning label to {entry_file}")
 
 
 if __name__ == "__main__":
